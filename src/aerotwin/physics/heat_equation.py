@@ -11,28 +11,14 @@ def heat_equation_residual(
     heat_source=0.0
 ):
     """
-    Calculate the physics residual for transient
-    2D heat conduction.
-
-    Inputs:
-        model: Neural network predicting temperature
-        coords: Tensor containing x, y, t coordinates
-        rho: Material density
-        cp: Specific heat capacity
-        conductivity: Thermal conductivity
-        heat_source: Internal heat generation
-
-    Returns:
-        Heat equation residual
+    Original dimensional transient 2D heat equation.
+    Retained for backward compatibility and testing.
     """
 
-    # Enable automatic differentiation
     coords = coords.clone().detach().requires_grad_(True)
 
-    # Predict temperature using the neural network
     T = model(coords)
 
-    # Calculate first-order derivatives
     gradients = torch.autograd.grad(
         outputs=T,
         inputs=coords,
@@ -40,27 +26,22 @@ def heat_equation_residual(
         create_graph=True
     )[0]
 
-    # First derivatives
     T_x = gradients[:, 0:1]
     T_y = gradients[:, 1:2]
     T_t = gradients[:, 2:3]
 
-    # Calculate second-order derivatives
     T_xx = torch.autograd.grad(
-        outputs=T_x,
-        inputs=coords,
+        T_x, coords,
         grad_outputs=torch.ones_like(T_x),
         create_graph=True
     )[0][:, 0:1]
 
     T_yy = torch.autograd.grad(
-        outputs=T_y,
-        inputs=coords,
+        T_y, coords,
         grad_outputs=torch.ones_like(T_y),
         create_graph=True
     )[0][:, 1:2]
 
-    # Transient heat conduction equation
     residual = (
         rho * cp * T_t
         - conductivity * (T_xx + T_yy)
@@ -68,3 +49,43 @@ def heat_equation_residual(
     )
 
     return residual
+
+
+def dimensionless_heat_equation_residual(model, coords):
+    """
+    Dimensionless heat equation:
+
+        u_tau = u_xx + u_yy
+
+    Inputs: x, y, dimensionless time tau.
+    Output: normalized temperature u.
+    """
+
+    coords = coords.clone().detach().requires_grad_(True)
+
+    u = model(coords)
+
+    gradients = torch.autograd.grad(
+        outputs=u,
+        inputs=coords,
+        grad_outputs=torch.ones_like(u),
+        create_graph=True
+    )[0]
+
+    u_x = gradients[:, 0:1]
+    u_y = gradients[:, 1:2]
+    u_tau = gradients[:, 2:3]
+
+    u_xx = torch.autograd.grad(
+        u_x, coords,
+        grad_outputs=torch.ones_like(u_x),
+        create_graph=True
+    )[0][:, 0:1]
+
+    u_yy = torch.autograd.grad(
+        u_y, coords,
+        grad_outputs=torch.ones_like(u_y),
+        create_graph=True
+    )[0][:, 1:2]
+
+    return u_tau - u_xx - u_yy
