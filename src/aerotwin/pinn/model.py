@@ -5,15 +5,17 @@ import torch.nn as nn
 
 class PINN(nn.Module):
     """
-    Physics-Informed Neural Network for
-    predicting temperature distribution.
+    Physics-Informed Neural Network for 2D heat conduction.
 
     Inputs:
-        x, y: Spatial coordinates
-        t: Time coordinate
+        x, y: Normalized spatial coordinates
+        t: Normalized time coordinate
 
     Output:
-        Predicted temperature
+        Normalized temperature between 0 and 1.
+
+    Sigmoid activation ensures the predicted normalized
+    temperature remains within the physical range.
     """
 
     def __init__(
@@ -36,15 +38,20 @@ class PINN(nn.Module):
             layers.append(nn.Linear(neurons, neurons))
             layers.append(nn.Tanh())
 
-        # Output layer
+        # Final linear layer
         layers.append(nn.Linear(neurons, output_dim))
 
         self.network = nn.Sequential(*layers)
 
-        # Xavier weight initialization
+        # Bounded output activation
+        self.output_activation = nn.Sigmoid()
+
         self.initialize_weights()
 
     def initialize_weights(self):
+        """
+        Xavier initialization for all linear layers.
+        """
         for layer in self.network:
             if isinstance(layer, nn.Linear):
                 nn.init.xavier_normal_(layer.weight)
@@ -52,12 +59,12 @@ class PINN(nn.Module):
 
     def forward(self, coords):
         """
-        Forward propagation.
-
         Args:
             coords: Tensor of shape (N, 3)
 
         Returns:
-            Predicted temperature of shape (N, 1)
+            Normalized temperature in [0, 1].
         """
-        return self.network(coords)
+        raw_output = self.network(coords)
+
+        return self.output_activation(raw_output)

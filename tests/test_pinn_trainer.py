@@ -72,3 +72,5 @@ def test_multiple_training_epochs(trainer):
 
     assert len(history) == 10
     assert all(torch.isfinite(torch.tensor(v)) for v in history)
+    assert len(trainer.loss_components_history) == 10
+    assert set(trainer.last_losses) == {"physics", "initial", "boundary", "total"}

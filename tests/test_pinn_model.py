@@ -43,6 +43,15 @@ def test_pinn_output_is_finite():
     assert torch.isfinite(output).all()
 
 
+def test_pinn_output_and_denormalized_temperature_are_bounded():
+    model = PINN()
+    normalized = model(torch.rand(32, 3))
+    temperature = 25.0 + 75.0 * normalized
+
+    assert torch.all((normalized >= 0.0) & (normalized <= 1.0))
+    assert torch.all((temperature >= 25.0) & (temperature <= 100.0))
+
+
 def test_pinn_gradient_calculation():
 
     model = PINN()

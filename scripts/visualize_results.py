@@ -22,9 +22,9 @@ def main():
     print("AeroTwin - Temperature Visualization")
     print("------------------------------------")
 
-    # Load dimensionless checkpoint
+    # Load the bounded Experiment 5 checkpoint
     checkpoint_path = (
-        PROJECT_ROOT / "outputs" / "pinn_dimensionless.pt"
+        PROJECT_ROOT / "outputs" / "pinn_experiment5.pt"
     )
 
     if not checkpoint_path.exists():
@@ -88,8 +88,7 @@ def main():
     )
 
     fig, axes = plt.subplots(
-        1, len(times),
-        figsize=(20, 5)
+        1, len(times), figsize=(18, 4.5), constrained_layout=True
     )
 
     last_contour = None
@@ -133,7 +132,9 @@ def main():
             Y.cpu().numpy(),
             temperature,
             levels=30,
-            cmap="hot"
+            cmap="hot",
+            vmin=temperature_min,
+            vmax=temperature_max,
         )
 
         axes[i].set_title(
@@ -157,13 +158,11 @@ def main():
         fontsize=15
     )
 
-    plt.tight_layout()
-
     # Save visualization
     output_path = (
         PROJECT_ROOT
         / "outputs"
-        / "temperature_distribution_dimensionless.png"
+        / "temperature_distribution_experiment5.png"
     )
 
     plt.savefig(
@@ -175,7 +174,7 @@ def main():
     print("\nVisualization saved successfully!")
     print(f"Output: {output_path}")
 
-    plt.show()
+    plt.close(fig)
 
 
 if __name__ == "__main__":

@@ -6,4 +6,6 @@ venv/
 .pytest_cache/
 .vscode/
 .ipynb_checkpoints/
+outputs/*.pt
+outputs/*.png
 </CodeBlock>
